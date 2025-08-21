@@ -1,4 +1,3 @@
-// MainActivity.java
 package com.example.airconditionerremote;
 
 import android.content.Context;
@@ -20,32 +19,37 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
     private SettingBean settingBean;
     private GreeCommandPacker commandPacker;
 
+    // 用于循环切换风速
+    private final int[] fanSpeedCycle = {
+            GreeCommandPacker.FAN_AUTO,
+            GreeCommandPacker.FAN_1,
+            GreeCommandPacker.FAN_2,
+            GreeCommandPacker.FAN_3
+    };
+    private int currentFanIndex = 0;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        // 初始化UI组件
         tvStatus = findViewById(R.id.tv_status);
         layoutControls = findViewById(R.id.layout_controls);
         setupButtons();
 
-        // 初始化红外服务
         irManager = (ConsumerIrManager) getSystemService(Context.CONSUMER_IR_SERVICE);
         isSupportIr = irManager != null && irManager.hasIrEmitter();
 
         if (isSupportIr) {
-            // 初始化状态和命令生成器
-            // 初始状态: 关机, 25度, 制冷模式, 其他为自动/默认
-            settingBean = new SettingBean(0, 25, 1, 0, 0, 0);
+            // 初始化状态: 关机, 25 度, 制冷模式, 自动风速
+            settingBean = new SettingBean(0, 25, GreeCommandPacker.MODE_COOL, GreeCommandPacker.FAN_AUTO);
             commandPacker = new GreeCommandPacker(irManager);
-            Toast.makeText(this, "红外设备就绪", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "红外设备就绪 (Python协议版)", Toast.LENGTH_SHORT).show();
         } else {
             layoutControls.setVisibility(View.GONE);
             tvStatus.setText("状态：当前设备不支持红外功能");
             Toast.makeText(this, "未找到红外发射器", Toast.LENGTH_LONG).show();
         }
-
         updateStatusUI();
     }
 
@@ -53,9 +57,13 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
         findViewById(R.id.btn_power).setOnClickListener(this);
         findViewById(R.id.btn_temp_up).setOnClickListener(this);
         findViewById(R.id.btn_temp_down).setOnClickListener(this);
+        findViewById(R.id.btn_mode_auto).setOnClickListener(this);
         findViewById(R.id.btn_mode_cool).setOnClickListener(this);
         findViewById(R.id.btn_mode_heat).setOnClickListener(this);
         findViewById(R.id.btn_mode_dry).setOnClickListener(this);
+        findViewById(R.id.btn_mode_fan).setOnClickListener(this);
+        findViewById(R.id.btn_fan_up).setOnClickListener(this);
+        findViewById(R.id.btn_fan_down).setOnClickListener(this);
     }
 
     @Override
@@ -65,7 +73,8 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
             return;
         }
 
-        // 如果空调是关机状态，除了电源键，其他键都无效
+        boolean shouldSendCommand = true;
+
         if (settingBean.isPowerOff() && v.getId() != R.id.btn_power) {
             Toast.makeText(this, "请先按电源开机", Toast.LENGTH_SHORT).show();
             return;
@@ -73,39 +82,47 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
 
         int id = v.getId();
         if (id == R.id.btn_power) {
-            // 切换电源状态
             settingBean.setmPower(settingBean.isPowerOff() ? 1 : 0);
         } else if (id == R.id.btn_temp_up) {
-            int temp = settingBean.getmTmp();
-            if (temp < 30) {
-                settingBean.setmTmp(temp + 1);
-            }
+            if (settingBean.getmTmp() < 31) settingBean.setmTmp(settingBean.getmTmp() + 1); // 温度上限31
         } else if (id == R.id.btn_temp_down) {
-            int temp = settingBean.getmTmp();
-            if (temp > 16) {
-                settingBean.setmTmp(temp - 1);
-            }
+            if (settingBean.getmTmp() > 16) settingBean.setmTmp(settingBean.getmTmp() - 1);
+        } else if (id == R.id.btn_mode_auto) {
+            settingBean.setmMode(GreeCommandPacker.MODE_AUTO);
         } else if (id == R.id.btn_mode_cool) {
-            settingBean.setmMode(1); // 制冷
+            settingBean.setmMode(GreeCommandPacker.MODE_COOL);
         } else if (id == R.id.btn_mode_heat) {
-            settingBean.setmMode(4); // 制热
+            settingBean.setmMode(GreeCommandPacker.MODE_HEAT);
         } else if (id == R.id.btn_mode_dry) {
-            settingBean.setmMode(2); // 抽湿
+            settingBean.setmMode(GreeCommandPacker.MODE_DRY);
+        } else if (id == R.id.btn_mode_fan) {
+            settingBean.setmMode(GreeCommandPacker.MODE_FAN);
+        } else if (id == R.id.btn_fan_up) {
+            currentFanIndex = (currentFanIndex + 1) % fanSpeedCycle.length;
+            settingBean.setmFanSpeed(fanSpeedCycle[currentFanIndex]);
+        } else if (id == R.id.btn_fan_down) {
+            currentFanIndex = (currentFanIndex - 1 + fanSpeedCycle.length) % fanSpeedCycle.length;
+            settingBean.setmFanSpeed(fanSpeedCycle[currentFanIndex]);
+        } else {
+            shouldSendCommand = false;
         }
 
-        // 发送指令并更新UI
-        commandPacker.sendCommand(settingBean);
-        updateStatusUI();
+        if (shouldSendCommand) {
+            commandPacker.sendCommand(settingBean);
+            updateStatusUI();
+        }
     }
 
-    /** 更新界面上的状态显示 */
     private void updateStatusUI() {
+        if (settingBean == null) return;
+
         if (settingBean.isPowerOff()) {
             tvStatus.setText("状态：已关机");
         } else {
-            String status = String.format("状态：已开机 | %s | %d°C",
+            String status = String.format("状态：%s | %d°C | 风速: %s",
                     settingBean.getModeInfo(),
-                    settingBean.getmTmp()
+                    settingBean.getmTmp(),
+                    settingBean.getFanSpeedInfo()
             );
             tvStatus.setText(status);
         }

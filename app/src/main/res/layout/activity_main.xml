@@ -1,24 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:padding="16dp"
     android:gravity="center_horizontal"
+    android:background="#F0F4F8"
     tools:context=".MainActivity">
 
     <TextView
         android:id="@+id/tv_status"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="24dp"
-        android:textSize="18sp"
+        android:padding="12dp"
+        android:background="@drawable/status_background"
+        android:textColor="@android:color/white"
+        android:textSize="16sp"
         android:textStyle="bold"
-        tools:text="状态：等待操作" />
+        android:gravity="center"
+        tools:text="状态：已关机" />
 
-    <!-- 用于容纳所有控制按钮的父布局 -->
     <LinearLayout
         android:id="@+id/layout_controls"
         android:layout_width="match_parent"
@@ -26,55 +29,87 @@
         android:orientation="vertical"
         android:gravity="center_horizontal">
 
-        <Button
-            android:id="@+id/btn_power"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:text="电源开/关" />
-
+        <!-- 电源和温度 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:layout_marginBottom="8dp">
+            android:layout_marginBottom="12dp">
+
+            <Button
+                android:id="@+id/btn_power"
+                android:layout_width="0dp"
+                android:layout_height="60dp"
+                android:layout_weight="1"
+                android:text="电源"
+                android:textSize="18sp" />
 
             <Button
                 android:id="@+id/btn_temp_up"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="60dp"
                 android:layout_weight="1"
-                android:layout_marginEnd="4dp"
+                android:layout_marginStart="8dp"
                 android:text="温度 +" />
 
             <Button
                 android:id="@+id/btn_temp_down"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="60dp"
                 android:layout_weight="1"
-                android:layout_marginStart="4dp"
+                android:layout_marginStart="8dp"
                 android:text="温度 -" />
         </LinearLayout>
 
-        <Button
-            android:id="@+id/btn_mode_cool"
-            android:layout_width="match_parent"
+        <!-- 模式选择 -->
+        <TextView
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:text="制冷模式" />
+            android:text="模式选择"
+            android:layout_marginBottom="8dp"/>
 
-        <Button
-            android:id="@+id/btn_mode_heat"
+        <GridLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:text="制热模式" />
+            android:columnCount="3"
+            android:rowCount="2"
+            android:layout_marginBottom="12dp">
 
-        <Button
-            android:id="@+id/btn_mode_dry"
+            <Button android:id="@+id/btn_mode_auto" android:layout_columnWeight="1" android:text="自动" android:layout_margin="4dp"/>
+            <Button android:id="@+id/btn_mode_cool" android:layout_columnWeight="1" android:text="制冷" android:layout_margin="4dp"/>
+            <Button android:id="@+id/btn_mode_heat" android:layout_columnWeight="1" android:text="制热" android:layout_margin="4dp"/>
+            <Button android:id="@+id/btn_mode_dry" android:layout_columnWeight="1" android:text="抽湿" android:layout_margin="4dp"/>
+            <Button android:id="@+id/btn_mode_fan" android:layout_columnWeight="1" android:text="送风" android:layout_margin="4dp"/>
+        </GridLayout>
+
+
+        <!-- 风速调节 -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="风速调节"
+            android:layout_marginBottom="8dp"/>
+
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="除湿模式" />
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btn_fan_down"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="风速 -" />
+
+            <Button
+                android:id="@+id/btn_fan_up"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp"
+                android:text="风速 +" />
+        </LinearLayout>
     </LinearLayout>
 
 </LinearLayout>
